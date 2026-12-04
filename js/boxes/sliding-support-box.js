@@ -294,7 +294,7 @@ export function buildSlidingSupportBox(params) {
   panels.push(...buildDividerPanels({
     spanX: usableX, spanY, dividerHeight: innerHeight, t, kerf, lengthDividers, widthDividers,
     tabs: dividerTabs,
-    frame: { xStart: -Lo / 2 + 2 * t, yStart: -Wo / 2 + t, zBottom: t, lift: Ho },
+    frame: { xStart: -Lo / 2 + 2 * t, yStart: -Wo / 2 + t, zBottom: t },
   }));
 
   // Dónde queda cada pieza en la caja armada (z = 0 es el piso). Igual que en

@@ -1872,6 +1872,46 @@
       assert(withGrip.panels.length === 11, `${withGrip.panels.length} piezas, esperaba 11 (9 de la agarradera + 2 divisores)`);
     });
 
+    check('divisores + agarradera: el divisor termina bajo TOP-INSERT, no lo atraviesa', () => {
+      const box = buildBox({ ...FLAT, grip: true, lengthDividers: 1, widthDividers: 1 });
+      assert(box.errors.length === 0, box.errors.join(' | '));
+      for (const id of ['divider-l1', 'divider-w1']) {
+        const h = boundingBox(box.panels.find((p) => p.id === id).points).height;
+        // Alto exterior menos fondo, TOP y TOP-INSERT.
+        assert(near(h, FLAT.height - 3 * FLAT.thickness), `${id} mide ${h} de alto`);
+      }
+    });
+
+    check('agarradera: la medida interior descuenta TOP-INSERT, en exteriores e interiores', () => {
+      const t = FLAT.thickness;
+      const outer = buildBox({ ...FLAT, grip: true });
+      assert(near(outer.inner.height, FLAT.height - 3 * t), `interior ${outer.inner.height} en modo exteriores`);
+
+      const params = { ...FLAT, grip: true, dimensionMode: 'inner', lengthDividers: 1 };
+      const inner = buildBox(params);
+      assert(inner.errors.length === 0, inner.errors.join(' | '));
+      assert(near(inner.inner.height, FLAT.height), `interior ${inner.inner.height}, pedí ${FLAT.height}`);
+      assert(near(inner.outer.height, FLAT.height + 3 * t), `exterior ${inner.outer.height}`);
+      const h = boundingBox(inner.panels.find((p) => p.id === 'divider-l1').points).height;
+      assert(near(h, FLAT.height), `el divisor mide ${h}`);
+    });
+
+    check('divisores: al abrir la vista 3D se quedan quietos, en todos los tipos de tapa', () => {
+      const lids = [
+        [buildBox, FLAT], [buildBox, { ...BASE, lidType: 'finger' }],
+        [buildSlidingBox, { ...BASE, lidType: 'sliding' }],
+        [buildSlidingSupportBox, { ...BASE, lidType: 'sliding' }],
+        [buildHingedBox, { ...BASE, lidType: 'hinged' }],
+        [buildHingedDoubleBox, { ...BASE, lidType: 'hingedDouble' }],
+      ];
+      for (const [build, params] of lids) {
+        const box = build({ ...params, lengthDividers: 1 });
+        assert(box.errors.length === 0, `${params.lidType}: ${box.errors.join(' | ')}`);
+        const { open } = box.panels.find((p) => p.id === 'divider-l1').pose;
+        assert(open.distance === 0, `${params.lidType}: el divisor se mueve ${open.distance} mm`);
+      }
+    });
+
     // --- Divisores internos: integración con buildSlidingBox() (sliding-box.js) ---
 
     check('divisores + buildSlidingBox: sin divisores, sigue dando exactamente 6 piezas (regresión)', () => {

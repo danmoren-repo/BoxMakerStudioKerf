@@ -208,6 +208,10 @@ que se abre y no como una explosión simultánea:
 porque son parte de ella, y los divisores salen antes que las paredes
 porque es el orden real de desarme.)*
 
+**Cambio del 2026-12-03 (decisión de Dani):** los divisores ya no se mueven
+al abrir. Al subir atravesaban la tapa, y las cejillas, las paredes. Solo se
+mueven la tapa, sus salientes y el cuerpo.
+
 ### Las trayectorias
 
 **Decisión de Dani: realista donde importa.** La apertura no es un despiece

@@ -352,7 +352,7 @@ export function buildHingedDoubleBox(params) {
   const dividerPanels = buildDividerPanels({
     spanX, spanY, dividerHeight: innerHeight, t, kerf, lengthDividers, widthDividers,
     topCornerCut: dividerTopCut, topCornerCutOn: 'width', tabs: dividerTabs,
-    frame: { xStart: -Lo / 2 + t, yStart: -Wo / 2 + t, zBottom: t, lift: Ho },
+    frame: { xStart: -Lo / 2 + t, yStart: -Wo / 2 + t, zBottom: t },
   });
   const panels = [generic.bottom, front, left, lidLeft, lidRight, back, right, ...dividerPanels];
 

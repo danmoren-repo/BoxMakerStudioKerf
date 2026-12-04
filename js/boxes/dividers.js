@@ -165,10 +165,11 @@ export function dividerWarnings({
 // pared trasera. En la bisagra doble es la de ancho, porque ahí cada mitad
 // gira sobre un eje de adelante hacia atrás pegado a su lateral.
 //
-// `frame` ({ xStart, yStart, zBottom, lift }), opcional, dice dónde queda el
-// hueco útil en la caja armada: xStart/yStart son el x/y del mundo donde
-// empieza, zBottom la cara de arriba del fondo y lift cuánto suben al abrir.
-// Con él cada divisor recibe su pose; sin él las placas salen sin pose.
+// `frame` ({ xStart, yStart, zBottom }), opcional, dice dónde queda el hueco
+// útil en la caja armada: xStart/yStart son el x/y del mundo donde empieza y
+// zBottom la cara de arriba del fondo. Con él cada divisor recibe su pose; sin
+// él las placas salen sin pose. Al abrir la vista 3D los divisores no se
+// mueven: si subieran atravesarían la tapa y las cejillas, las paredes.
 //
 // El recorte vive en el canto de ARRIBA, igual que las muescas de la placa de
 // ancho — y no caben los dos en el mismo canto. En vez de complicar el dibujo,
@@ -225,7 +226,7 @@ export function buildDividerPanels({
       ...panel,
       pose: makePose({
         origin: rectOrigin({ center, width, height: dividerHeight, normal, up }),
-        normal, up, group: 'divisor', thickness: t, open: slide(up, frame.lift),
+        normal, up, group: 'divisor', thickness: t, open: slide(up, 0),
       }),
     };
   };

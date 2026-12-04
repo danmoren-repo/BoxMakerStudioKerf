@@ -252,7 +252,7 @@ export function buildSlidingBox(params) {
   const lid = panels.find((panel) => panel.id === 'lid');
   panels.push(...buildDividerPanels({
     spanX, spanY, dividerHeight: innerHeight, t, kerf, lengthDividers, widthDividers, tabs: dividerTabs,
-    frame: { xStart: -Lo / 2 + t, yStart: -Wo / 2 + t, zBottom: t, lift: Ho },
+    frame: { xStart: -Lo / 2 + t, yStart: -Wo / 2 + t, zBottom: t },
   }));
 
   // Dónde queda cada pieza en la caja armada (z = 0 es el piso). En los

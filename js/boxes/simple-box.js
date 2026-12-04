@@ -21,9 +21,19 @@ import {
 
 // Suggested finger width: ~3x material thickness, never under 6 mm, and always
 // small enough that the shortest joint still gets at least three segments.
+// Grosores que se apilan en el alto y no son espacio útil: fondo y tapa, más
+// TOP-INSERT cuando la tapa plana lleva agarradera.
+function heightLayers({ lidType, grip }) {
+  return lidType === 'flat' && grip === true ? 3 : 2;
+}
+
+function boxDimensions(params) {
+  return outerDimensions(params, heightLayers(params) * params.thickness);
+}
+
 export function autoTabWidth(params) {
   const { thickness } = params;
-  const { Lo, Wo, Ho } = outerDimensions(params);
+  const { Lo, Wo, Ho } = boxDimensions(params);
   const wallHeight = wallHeightFor(Ho, thickness, params.lidType);
   return autoTabWidthFromSpans(
     [wallHeight - 2 * thickness, Lo - 2 * thickness, Wo - 2 * thickness],
@@ -43,7 +53,7 @@ function wallHeightFor(Ho, thickness, lidType) {
 // Front/Back span X and Z fully, Left/Right are inset in Y, Top/Bottom in both.
 export function buildBox(params) {
   const { thickness: t, kerf, tabWidth, lidType = 'finger' } = params;
-  const { Lo, Wo, Ho } = outerDimensions(params);
+  const { Lo, Wo, Ho } = boxDimensions(params);
   const flatLid = lidType === 'flat';
   const gripEnabled = flatLid && params.grip === true;
   const gd = gripEnabled ? gripDiameterFor(params) : null;
@@ -59,11 +69,13 @@ export function buildBox(params) {
   // borde, dos escotaduras perpendiculares se tocarían en la esquina y dejarían
   // ahí una lengüeta más fina que el kerf.
   const spanZ = wallHeight - 2 * t; //  Front/Back <-> Left/Right joints
-  // Alto interior real (piso a cara interior de la tapa), igual para ambas
-  // tapas. spanZ NO sirve aquí: trae un -t extra que solo existe para dejar
+  // Alto de los divisores: del piso a la cara interior de la tapa, o a la de
+  // TOP-INSERT cuando hay agarradera (va pegado bajo TOP y ocupa otro grosor).
+  // spanZ NO sirve aquí: trae un -t extra que solo existe para dejar
   // maciza la esquina del dentado vertical de la tapa de dedos (ver arriba);
   // con tapa plana el canto superior es liso y ese inset no aplica.
-  const dividerHeight = Ho - 2 * t;
+  const innerHeight = Ho - heightLayers(params) * t;
+  const dividerHeight = innerHeight;
 
   const errors = validate({ Lo, Wo, Ho, spanX, spanY, spanZ, t, kerf, tabWidth, flatLid });
   if (gripEnabled && errors.length === 0) {
@@ -204,7 +216,7 @@ export function buildBox(params) {
 
   panels.push(...buildDividerPanels({
     spanX, spanY, dividerHeight, t, kerf, lengthDividers, widthDividers, tabs: dividerTabs,
-    frame: { xStart: -Lo / 2 + t, yStart: -Wo / 2 + t, zBottom: t, lift: Ho },
+    frame: { xStart: -Lo / 2 + t, yStart: -Wo / 2 + t, zBottom: t },
   }));
 
   // Dónde queda cada pieza en la caja armada (z = 0 es el piso).
@@ -261,7 +273,7 @@ export function buildBox(params) {
       }),
     ],
     outer: { length: Lo, width: Wo, height: Ho },
-    inner: { length: Lo - 2 * t, width: Wo - 2 * t, height: Ho - 2 * t },
+    inner: { length: Lo - 2 * t, width: Wo - 2 * t, height: innerHeight },
     dividerTabs,
     ...(gripEnabled ? { grip: { diameter: gd, stemSpan: gs } } : {}),
   };
