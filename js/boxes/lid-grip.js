@@ -1,15 +1,27 @@
 import { EDGE_MARGIN, isPositive } from './shared.js';
 import { panelOutline } from '../core/panel.js';
 
-// Sin fórmula automática: es un tamaño de agarre a criterio, no se deriva
-// del grosor del material (igual que `handleWidthFor` en shared.js,
-// que tampoco sigue una fórmula).
-export function gripDiameterFor({ gripDiameter }) {
-  return Number.isFinite(gripDiameter) ? gripDiameter : 30;
+// Medidas automáticas según el grosor `t`. Los mínimos (16 y 30) son tamaños
+// cómodos para la mano; con material grueso crecen para dejar pared a los lados
+// de la ranura (t + 10), reborde donde apoyar el domo (agujero + 14) y un domo
+// más alto que las dos capas que atraviesa (4t + 6).
+const MIN_STEM_SPAN = 16;
+const MIN_DIAMETER = 30;
+
+function autoGrip(thickness) {
+  const t = Number.isFinite(thickness) ? thickness : 0;
+  const stemSpan = Math.max(MIN_STEM_SPAN, t + 10);
+  return { stemSpan, diameter: Math.max(MIN_DIAMETER, stemSpan + 14, 4 * t + 6) };
 }
 
-export function gripStemSpanFor({ gripStemSpan }) {
-  return Number.isFinite(gripStemSpan) ? gripStemSpan : 16;
+// Con `gripAuto` manda la fórmula; sin él, el valor escrito (y si no hay
+// ninguno, también la fórmula).
+export function gripDiameterFor({ thickness, gripDiameter, gripAuto }) {
+  return !gripAuto && Number.isFinite(gripDiameter) ? gripDiameter : autoGrip(thickness).diameter;
+}
+
+export function gripStemSpanFor({ thickness, gripStemSpan, gripAuto }) {
+  return !gripAuto && Number.isFinite(gripStemSpan) ? gripStemSpan : autoGrip(thickness).stemSpan;
 }
 
 // R = radio del domo. D = profundidad del vástago (un grosor de material

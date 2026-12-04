@@ -5,6 +5,7 @@ import {
 } from '../boxes/sliding-support-box.js';
 import { buildHingedBox, autoTabWidth as hingedTabWidth } from '../boxes/hinged-box.js';
 import { buildHingedDoubleBox, autoTabWidth as hingedDoubleTabWidth } from '../boxes/hinged-double-box.js';
+import { gripDiameterFor, gripStemSpanFor } from '../boxes/lid-grip.js';
 import { renderBox } from '../render/svg-render.js';
 import { downloadSvg } from '../render/export.js';
 import { round } from '../core/geometry.js';
@@ -40,6 +41,7 @@ const gripEl = document.getElementById('grip');
 const gripFields = document.getElementById('gripFields');
 const gripDiameterEl = document.getElementById('gripDiameter');
 const gripStemSpanEl = document.getElementById('gripStemSpan');
+const gripAutoEl = document.getElementById('gripAuto');
 const dividerModeField = document.getElementById('dividerModeField');
 const tabPieces = document.getElementById('tabPieces');
 const tab3d = document.getElementById('tab3d');
@@ -170,6 +172,13 @@ function readParams() {
     params.grip = gripEl.checked;
     gripFields.hidden = !params.grip;
     if (params.grip) {
+      params.gripAuto = gripAutoEl.checked;
+      gripDiameterEl.disabled = gripAutoEl.checked;
+      gripStemSpanEl.disabled = gripAutoEl.checked;
+      if (gripAutoEl.checked) {
+        gripDiameterEl.value = round(gripDiameterFor(params), 2);
+        gripStemSpanEl.value = round(gripStemSpanFor(params), 2);
+      }
       params.gripDiameter = parseFloat(gripDiameterEl.value);
       params.gripStemSpan = parseFloat(gripStemSpanEl.value);
     }
@@ -387,3 +396,5 @@ downloadBtn.addEventListener('click', () => {
 });
 
 recompute();
+// La vista 3D es la que se abre al entrar.
+selectTab(true);

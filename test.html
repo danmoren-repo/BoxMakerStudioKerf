@@ -1427,6 +1427,20 @@
       assert(near(gripStemSpanFor({ gripStemSpan: 12 }), 12), 'debería respetar el valor explícito');
     });
 
+    check('agarradera: en automático las medidas salen del grosor', () => {
+      for (const [t, stem, diameter] of [[3, 16, 30], [6, 16, 30], [9, 19, 42], [12, 22, 54]]) {
+        // Con gripAuto, lo que venga escrito en los campos se ignora.
+        const p = { thickness: t, gripAuto: true, gripDiameter: 99, gripStemSpan: 99 };
+        assert(near(gripStemSpanFor(p), stem), `t=${t}: agujero ${gripStemSpanFor(p)}`);
+        assert(near(gripDiameterFor(p), diameter), `t=${t}: perilla ${gripDiameterFor(p)}`);
+        const box = buildBox({ ...FLAT, thickness: t, grip: true, gripAuto: true });
+        assert(box.errors.length === 0, `t=${t}: ${box.errors.join(' | ')}`);
+        assert(near(box.grip.stemSpan, stem) && near(box.grip.diameter, diameter), `t=${t}: la caja no usa el automático`);
+      }
+      const manual = { thickness: 12, gripAuto: false, gripDiameter: 38, gripStemSpan: 25 };
+      assert(near(gripDiameterFor(manual), 38) && near(gripStemSpanFor(manual), 25), 'manual debe respetar lo escrito');
+    });
+
     check('agarradera: gripGeometry reproduce el ejemplo de referencia del spec (t=3, gd=30, gs=16)', () => {
       const geo = gripGeometry({ t: 3, gd: 30, gs: 16 });
       assert(near(geo.R, 15), `R=${geo.R}, esperaba 15`);
