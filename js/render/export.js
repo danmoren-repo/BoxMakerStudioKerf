@@ -4,8 +4,7 @@ export function svgToString(svg) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}\n`;
 }
 
-export function downloadSvg(svg, filename) {
-  const blob = new Blob([svgToString(svg)], { type: 'image/svg+xml;charset=utf-8' });
+export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

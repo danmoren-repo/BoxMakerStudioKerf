@@ -1,4 +1,4 @@
-import { boundingBox, pathFromPoints, round } from '../core/geometry.js';
+import { boundingBox, labelSize, pathFromPoints, round } from '../core/geometry.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const INKSCAPE_NS = 'http://www.inkscape.org/namespaces/inkscape';
@@ -8,12 +8,22 @@ const COLUMNS = 3;
 const CUT_COLOR = '#000000';
 const ENGRAVE_COLOR = '#e5484d';
 
+// Todas las piezas en una hoja, en filas de tres. La app acomoda con
+// core/nesting.js; esto queda para dibujar una caja suelta (los self-checks).
+export function renderBox(box, options) {
+  const placed = layout(box.panels);
+  return renderSheet({
+    width: placed.width + 2 * MARGIN,
+    height: placed.height + 2 * MARGIN,
+    items: placed.items,
+  }, options);
+}
+
 // One SVG in real millimetres: width/height carry the mm suffix and the viewBox
 // repeats the same numbers, so 1 user unit = 1 mm in Inkscape and LightBurn.
-export function renderBox(box, { showLabels = true } = {}) {
-  const placed = layout(box.panels);
-  const sheetWidth = round(placed.width + 2 * MARGIN);
-  const sheetHeight = round(placed.height + 2 * MARGIN);
+export function renderSheet(sheet, { showLabels = true } = {}) {
+  const sheetWidth = round(sheet.width);
+  const sheetHeight = round(sheet.height);
 
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('xmlns', SVG_NS);
@@ -39,16 +49,15 @@ export function renderBox(box, { showLabels = true } = {}) {
 
   const labels = document.createElementNS(SVG_NS, 'g');
   labels.setAttribute('id', 'labels');
+  labels.setAttributeNS(INKSCAPE_NS, 'inkscape:groupmode', 'layer');
+  labels.setAttributeNS(INKSCAPE_NS, 'inkscape:label', 'Nombres (no cortar)');
   labels.setAttribute('fill', '#b0b0b0');
   labels.setAttribute('font-family', 'sans-serif');
   labels.setAttribute('text-anchor', 'middle');
 
-  for (const item of placed.items) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('id', item.panel.id);
-    path.setAttribute('d', pathFromPoints(item.points));
-    cuts.appendChild(path);
-
+  for (const item of sheet.items) {
+    // Los cortes de adentro van antes que el contorno: si el contorno se corta
+    // primero, la pieza queda suelta y se puede mover a mitad de un agujero.
     for (const feature of item.features) {
       const featurePath = document.createElementNS(SVG_NS, 'path');
       featurePath.setAttribute('id', `${item.panel.id}-${feature.id}`);
@@ -57,12 +66,17 @@ export function renderBox(box, { showLabels = true } = {}) {
       if (feature.layer !== 'cut') engraveCount += 1;
     }
 
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('id', item.panel.id);
+    path.setAttribute('d', pathFromPoints(item.points));
+    cuts.appendChild(path);
+
     if (showLabels) {
       const bbox = boundingBox(item.points);
       const text = document.createElementNS(SVG_NS, 'text');
       text.setAttribute('x', round(bbox.minX + bbox.width / 2));
       text.setAttribute('y', round(bbox.minY + bbox.height / 2));
-      text.setAttribute('font-size', round(Math.min(Math.max(Math.min(bbox.width, bbox.height) / 6, 3), 10)));
+      text.setAttribute('font-size', labelSize(bbox));
       text.setAttribute('dominant-baseline', 'middle');
       text.textContent = item.panel.label;
       labels.appendChild(text);
