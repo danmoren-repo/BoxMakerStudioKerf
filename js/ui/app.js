@@ -6,9 +6,16 @@ import {
 import { buildHingedBox, autoTabWidth as hingedTabWidth } from '../boxes/hinged-box.js';
 import { buildHingedDoubleBox, autoTabWidth as hingedDoubleTabWidth } from '../boxes/hinged-double-box.js';
 import { gripDiameterFor, gripStemSpanFor } from '../boxes/lid-grip.js';
-import { renderBox } from '../render/svg-render.js';
-import { downloadSvg } from '../render/export.js';
-import { round } from '../core/geometry.js';
+import { buildKerfCoupon, buildHingeCoupon } from '../boxes/coupons.js';
+import { renderSheet } from '../render/svg-render.js';
+import { svgToString, downloadBlob } from '../render/export.js';
+import { sheetToDxf } from '../render/dxf.js';
+import { zipFiles } from '../render/zip.js';
+import { boundingBox, round } from '../core/geometry.js';
+import { limitErrors } from '../core/limits.js';
+import { nestPanels } from '../core/nesting.js';
+import { occupied, sheetStats } from '../core/sheet-stats.js';
+import * as store from './store.js';
 
 const form = document.getElementById('params');
 const preview = document.getElementById('preview');
@@ -52,6 +59,16 @@ const openSlider = document.getElementById('openSlider');
 const pngBtn = document.getElementById('pngBtn');
 const pieceLabel = document.getElementById('pieceLabel');
 const dimsPanel = document.getElementById('dimsPanel');
+const bedPresetEl = document.getElementById('bedPreset');
+const bedCustom = document.getElementById('bedCustom');
+const exportFormatEl = document.getElementById('exportFormat');
+const exportLabelsEl = document.getElementById('exportLabels');
+const exportError = document.getElementById('exportError');
+const pieceList = document.getElementById('pieceList');
+const pieceRows = document.getElementById('pieceRows');
+const designNameEl = document.getElementById('designName');
+const designStatus = document.getElementById('designStatus');
+const designList = document.getElementById('designList');
 
 // Cada tipo de tapa trae su generador y su cálculo de espiga automática: el
 // tramo de junta más corto no es el mismo en una caja cerrada que en una con
@@ -69,8 +86,13 @@ const builderKey = ({ lidType, slideMethod }) => (
 );
 const builderFor = (params) => BUILDERS[builderKey(params)] ?? BUILDERS.default;
 
-let currentSvg = null;
-let currentBox = null;
+// Cupones de calibración: botón para bajarlos y un botón por valor cortado.
+const COUPONS = {
+  kerf: { build: buildKerfCoupon, target: 'kerf' },
+  hinge: { build: buildHingeCoupon, target: 'hingeClearance' },
+};
+
+let currentSheets = []; // planchas listas para descargar; vacío si hay errores
 // Vista 3D: three.js se carga sólo la primera vez que se abre la pestaña.
 let viewer = null;
 let viewerLoading = null;
@@ -86,6 +108,9 @@ function readParams() {
   // el formulario.
   for (const help of document.querySelectorAll('[data-lid-help]')) {
     help.hidden = help.dataset.lidHelp !== lidType;
+  }
+  for (const help of document.querySelectorAll('[data-dim-help]')) {
+    help.hidden = help.dataset.dimHelp !== form.elements.dimensionMode.value;
   }
 
   const params = {
@@ -192,6 +217,28 @@ function readParams() {
   return params;
 }
 
+// Cómo se reparten las piezas: medida de la cama, separación y giro.
+function readSheetOptions() {
+  const preset = bedPresetEl.value;
+  bedCustom.hidden = preset !== 'custom';
+  let bed = null;
+  if (preset === 'custom') {
+    bed = {
+      width: parseFloat(document.getElementById('bedWidth').value),
+      height: parseFloat(document.getElementById('bedHeight').value),
+    };
+  } else if (preset !== 'none') {
+    const [width, height] = preset.split('x').map(Number);
+    bed = { width, height };
+  }
+  return {
+    bed,
+    gap: parseFloat(document.getElementById('sheetGap').value),
+    margin: parseFloat(document.getElementById('sheetMargin').value),
+    allowRotate: document.getElementById('allowRotate').checked,
+  };
+}
+
 // Nombre de la pieza elegida en la vista 3D (null = clic en el vacío).
 function showPieceName(label) {
   pieceLabel.textContent = label ?? '';
@@ -211,8 +258,8 @@ function showDims(box) {
   dimsPanel.hidden = false;
 }
 
-// Nombre del archivo descargado (SVG o PNG): medidas exteriores, grosor y tipo de tapa.
-function exportFileName(box, ext) {
+// Nombre del archivo descargado, sin extensión: medidas exteriores, grosor y tipo de tapa.
+function exportFileName(box) {
   const { length, width, height } = box.outer;
   const thickness = document.getElementById('thickness').value;
   const SUFFIXES = {
@@ -221,26 +268,162 @@ function exportFileName(box, ext) {
     slidingSupports: '-deslizante-soportes',
     hinged: '-bisagra',
     hingedDouble: '-bisagra-doble',
+    none: '-sin-tapa',
   };
   const lid = SUFFIXES[builderKey({
     lidType: form.elements.lidType.value,
     slideMethod: form.elements.slideMethod.value,
   })] ?? '';
-  return `boxmaker-${round(length, 1)}x${round(width, 1)}x${round(height, 1)}-t${thickness}${lid}.${ext}`;
+  return `boxmaker-${round(length, 1)}x${round(width, 1)}x${round(height, 1)}-t${thickness}${lid}`;
 }
 
-function showMessages(messages, className) {
-  for (const message of messages) {
+// Descarga las planchas en el formato elegido. Una sale suelta; varias, en un
+// ZIP, porque los navegadores bloquean las descargas en ráfaga.
+function downloadSheets(sheets, name, showLabels = exportLabelsEl.checked) {
+  const format = exportFormatEl.value;
+  const files = sheets.map((sheet, i) => ({
+    name: `${name}${sheets.length > 1 ? `-plancha-${i + 1}` : ''}.${format}`,
+    data: format === 'dxf'
+      ? sheetToDxf(sheet, { showLabels })
+      : svgToString(renderSheet(sheet, { showLabels })),
+  }));
+  if (files.length === 1) {
+    const type = format === 'dxf' ? 'application/dxf' : 'image/svg+xml;charset=utf-8';
+    downloadBlob(new Blob([files[0].data], { type }), files[0].name);
+  } else {
+    downloadBlob(new Blob([zipFiles(files)], { type: 'application/zip' }), `${name}.zip`);
+  }
+}
+
+// Avisos arriba de la vista previa. Sólo se reescriben si cambiaron, para que
+// un lector de pantalla no los repita con cada tecla.
+let shownMessages = '';
+function showMessages(errors, warnings) {
+  const key = JSON.stringify([errors, warnings]);
+  if (key === shownMessages) return;
+  shownMessages = key;
+  const lines = (messages, className) => messages.map((message) => {
     const el = document.createElement('div');
     el.className = className;
     el.textContent = message;
-    warningsEl.appendChild(el);
+    return el;
+  });
+  // El primer error también va junto al botón: en el teléfono, los avisos de
+  // arriba quedan fuera de la vista mientras se llena el formulario.
+  exportError.textContent = errors[0] ?? '';
+  exportError.hidden = errors.length === 0;
+  warningsEl.replaceChildren(...lines(errors, 'error'), ...lines(warnings, 'warning'));
+}
+
+const size = ({ width, height }) => `${round(width)} × ${round(height)} mm`;
+
+// En una cama grande, una caja chica se ve diminuta: se muestra sólo la parte
+// ocupada, con un botón para ver la plancha completa. El archivo no cambia.
+let zoomSheets = true;
+function showSheets(sheets) {
+  preview.replaceChildren(...sheets.map((sheet, i) => {
+    const used = occupied(sheet);
+    const caption = document.createElement('figcaption');
+    const text = document.createElement('span');
+    text.textContent = `Plancha ${i + 1} de ${sheets.length}: ${size(sheet)}. `
+      + `Las piezas ocupan ${size({ width: Math.ceil(used.width), height: Math.ceil(used.height) })}.`;
+    caption.append(text);
+
+    const svg = renderSheet(sheet);
+    let view = sheet;
+    if (used.width * used.height < 0.6 * sheet.width * sheet.height) {
+      const margin = Math.min(sheet.width - used.width, sheet.height - used.height, 10);
+      if (zoomSheets) view = { width: used.width + margin, height: used.height + margin };
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'btn';
+      toggle.textContent = zoomSheets ? 'Ver plancha completa' : 'Acercar a las piezas';
+      toggle.addEventListener('click', () => {
+        zoomSheets = !zoomSheets;
+        showSheets(currentSheets);
+        preview.querySelectorAll('figure')[i]?.querySelector('button')?.focus();
+      });
+      caption.append(toggle);
+    }
+    svg.setAttribute('viewBox', `0 0 ${round(view.width)} ${round(view.height)}`);
+    svg.setAttribute('width', `${round(view.width)}mm`);
+    svg.setAttribute('height', `${round(view.height)}mm`);
+    // Que quepa en pantalla sin perder su proporción.
+    svg.style.maxWidth = `min(100%, ${round((70 * view.width) / view.height, 2)}vh)`;
+    const figure = document.createElement('figure');
+    figure.append(caption, svg);
+    return figure;
+  }));
+}
+
+function showPieceList(sheets) {
+  pieceRows.replaceChildren(...sheets.flatMap((sheet, i) => sheet.items.map((item) => {
+    const row = document.createElement('tr');
+    // Las medidas del dibujo sin girar, para que coincidan con la pieza armada.
+    const { width, height } = boundingBox(item.panel.points);
+    for (const text of [
+      item.panel.label,
+      `${round(width, 1)} × ${round(height, 1)}`,
+      `${i + 1}${item.rotated ? ' (girada)' : ''}`,
+    ]) {
+      const cell = document.createElement('td');
+      cell.textContent = text;
+      row.appendChild(cell);
+    }
+    return row;
+  })));
+}
+
+function showStats(box, params, sheets) {
+  const dims = (d) => `${round(d.length, 1)} × ${round(d.width, 1)} × ${round(d.height, 1)} mm`;
+  const stats = sheetStats(sheets);
+  const rows = [
+    ['Exterior', dims(box.outer)
+      + (box.realOuterHeight ? ` (alto real con reborde: ${round(box.realOuterHeight, 1)})` : '')],
+    ['Interior', dims(box.inner)],
+  ];
+  const columns = (params.lengthDividers || 0) + 1;
+  const lines = (params.widthDividers || 0) + 1;
+  if (columns * lines > 1) rows.push(['Compartimentos', `${columns} × ${lines}`]);
+  if (sheets.length > 0) {
+    const last = occupied(sheets[sheets.length - 1]);
+    rows.push(
+      ['Planchas', `${sheets.length} (${stats.pieces} piezas)`],
+      [sheets.length > 1 ? 'Material en la última plancha' : 'Material necesario', size({
+        width: Math.ceil(last.width), height: Math.ceil(last.height),
+      })],
+      ['Recorrido de corte', `${round(stats.cutLength / 1000, 2)} m`],
+    );
   }
+  rows.push(['Espigas por junta', `${box.joints.x.tabs} largo · ${box.joints.y.tabs} ancho · ${box.joints.z.tabs} alto`]);
+  summaryEl.replaceChildren(...rows.map(([name, value]) => {
+    const wrap = document.createElement('div');
+    const dt = document.createElement('dt');
+    const dd = document.createElement('dd');
+    dt.textContent = name;
+    dd.textContent = value;
+    wrap.append(dt, dd);
+    return wrap;
+  }));
+}
+
+function updateDownloadButton() {
+  const format = exportFormatEl.value.toUpperCase();
+  const count = currentSheets.length;
+  downloadBtn.disabled = count === 0;
+  downloadBtn.textContent = count > 1 ? `Descargar ${count} planchas (ZIP con ${format})` : `Descargar ${format}`;
 }
 
 function recompute() {
   const params = readParams();
-  const box = builderFor(params).build(params);
+  const sheetOptions = readSheetOptions();
+
+  // Los topes van antes de construir: una caja absurda congelaría la pestaña.
+  const limits = limitErrors(params);
+  const box = limits.length > 0
+    ? { errors: limits, warnings: [], panels: [] }
+    : builderFor(params).build(params);
+  const valid = box.errors.length === 0;
   lastBox = box;
   // El visor 3D nunca debe congelar la vista de piezas si algo inesperado falla.
   try {
@@ -250,38 +433,28 @@ function recompute() {
   }
   showPieceName(null);
   showDims(box);
-  pngBtn.disabled = !viewer || box.errors.length > 0;
+  pngBtn.disabled = !viewer || !valid;
 
-  warningsEl.replaceChildren();
-  showMessages(box.errors, 'error');
-  showMessages(box.warnings, 'warning');
+  // Que una pieza no quepa en la plancha impide cortar, no ver la caja en 3D.
+  const nested = valid ? nestPanels(box.panels, sheetOptions) : { sheets: [], errors: [] };
+  currentSheets = nested.sheets;
+  updateDownloadButton();
+  showMessages([...box.errors, ...nested.errors], box.warnings);
+  showSheets(currentSheets);
+  if (currentSheets.length === 0) preview.textContent = 'Corrige los errores para ver las piezas.';
+  showPieceList(currentSheets);
+  pieceList.hidden = currentSheets.length === 0;
 
-  if (box.errors.length > 0) {
-    preview.replaceChildren();
-    summaryEl.textContent = '';
-    downloadBtn.disabled = true;
+  // Se guarda al final: un formulario que trabara la página no debe volver al recargar.
+  store.saveForm(store.captureForm(form));
+  markCouponValues();
+
+  if (!valid) {
+    summaryEl.replaceChildren();
     engraveNote.hidden = true;
-    currentSvg = null;
-    currentBox = null;
     return;
   }
-
-  currentBox = box;
-  currentSvg = renderBox(box);
-  preview.replaceChildren(currentSvg);
-  downloadBtn.disabled = false;
-
-  const dims = (d) => `${round(d.length, 1)} × ${round(d.width, 1)} × ${round(d.height, 1)} mm`;
-  const realHeight = box.realOuterHeight
-    ? ` (alto real con reborde: ${round(box.realOuterHeight, 1)})`
-    : '';
-  const Nc = Number.isFinite(params.lengthDividers) ? params.lengthDividers : 0;
-  const Ns = Number.isFinite(params.widthDividers) ? params.widthDividers : 0;
-  const compartments = (Nc > 0 || Ns > 0) ? ` · Compartimentos ${Nc + 1} × ${Ns + 1}` : '';
-  summaryEl.textContent =
-    `Exterior ${dims(box.outer)}${realHeight} · Interior ${dims(box.inner)} · ` +
-    `Hoja ${currentSvg.getAttribute('width')} × ${currentSvg.getAttribute('height')} · ` +
-    `Espigas ${box.joints.x.tabs}/${box.joints.y.tabs}/${box.joints.z.tabs} por junta (largo/ancho/alto)${compartments}`;
+  showStats(box, params, currentSheets);
 
   // Las notas de armado se suman: una caja con soportes y divisores fijos
   // necesita las dos.
@@ -368,7 +541,7 @@ pngBtn.addEventListener('click', async () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = exportFileName(lastBox, 'png');
+    link.download = `${exportFileName(lastBox)}.png`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -390,11 +563,130 @@ function debounce(fn, delay) {
 form.addEventListener('input', debounce(recompute, 150));
 form.addEventListener('change', recompute);
 
+form.addEventListener('submit', (e) => e.preventDefault());
+
 downloadBtn.addEventListener('click', () => {
-  if (!currentSvg || !currentBox) return;
-  downloadSvg(currentSvg, exportFileName(currentBox, 'svg'));
+  if (currentSheets.length > 0) downloadSheets(currentSheets, exportFileName(lastBox));
+});
+// Estos dos viven fuera del formulario: no cambian la caja, sólo el archivo.
+for (const el of [exportFormatEl, exportLabelsEl]) {
+  el.addEventListener('change', () => {
+    updateDownloadButton();
+    store.saveForm(store.captureForm(form));
+  });
+}
+
+function showCouponValues(kind) {
+  const coupon = store.loadCoupon(kind);
+  const holder = document.getElementById(`${kind}CouponValues`);
+  holder.hidden = !coupon;
+  if (!coupon) return;
+  const title = document.createElement('p');
+  title.className = 'help';
+  title.textContent = `Último cupón descargado, para material de ${coupon.thickness} mm. ¿Cuántas muescas tiene el que calzó?`;
+  holder.replaceChildren(title, ...coupon.values.map((value, i) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn';
+    button.dataset.value = value;
+    button.textContent = `${i + 1} → ${value}`;
+    button.setAttribute('aria-label', `${i + 1} ${i === 0 ? 'muesca' : 'muescas'}: usar ${value} mm`);
+    button.addEventListener('click', () => {
+      document.getElementById(COUPONS[kind].target).value = value;
+      recompute();
+    });
+    return button;
+  }));
+  markCouponValues();
+}
+// Marca el valor que está puesto en el campo.
+function markCouponValues() {
+  for (const kind of Object.keys(COUPONS)) {
+    const current = parseFloat(document.getElementById(COUPONS[kind].target).value);
+    for (const button of document.querySelectorAll(`#${kind}CouponValues button`)) {
+      button.setAttribute('aria-pressed', String(Number(button.dataset.value) === current));
+    }
+  }
+}
+for (const kind of Object.keys(COUPONS)) {
+  document.getElementById(`${kind}CouponBtn`).addEventListener('click', () => {
+    const params = readParams();
+    const limits = limitErrors(params);
+    const coupon = limits.length > 0 ? { errors: limits } : COUPONS[kind].build(params);
+    const nested = coupon.errors.length > 0 ? coupon : nestPanels(coupon.panels, readSheetOptions());
+    if (nested.errors.length > 0) {
+      showMessages(nested.errors, []);
+      return;
+    }
+    const name = { kerf: 'kerf', hinge: 'bisagra' }[kind];
+    // Sin nombres: caerían encima de un agujero, y las piezas ya llevan muescas.
+    downloadSheets(nested.sheets, `boxmaker-cupon-${name}-t${params.thickness}`, false);
+    store.saveCoupon(kind, { thickness: params.thickness, values: coupon.legend.map((entry) => entry.value) });
+    showCouponValues(kind);
+  });
+  showCouponValues(kind);
+}
+
+// Cajas guardadas en este navegador.
+function showDesigns() {
+  designList.replaceChildren(...store.loadDesigns().map(({ name, state }) => {
+    const item = document.createElement('li');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'design-open';
+    open.textContent = name;
+    open.addEventListener('click', () => {
+      // Se parte de los valores iniciales: lo que la caja guardada no traiga
+      // no debe heredarse de la que estaba en pantalla.
+      form.reset();
+      store.applyForm(form, state);
+      designNameEl.value = name;
+      designStatus.textContent = `Abriste "${name}".`;
+      recompute();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'btn btn-quiet';
+    remove.textContent = 'Borrar';
+    remove.setAttribute('aria-label', `Borrar ${name}`);
+    remove.addEventListener('click', () => {
+      if (!window.confirm(`¿Borrar "${name}"? No se puede deshacer.`)) return;
+      designStatus.textContent = store.deleteDesign(name)
+        ? `Borraste "${name}".`
+        : 'El navegador no dejó borrar la caja.';
+      showDesigns();
+    });
+    item.append(open, remove);
+    return item;
+  }));
+}
+function saveCurrentDesign() {
+  const name = designNameEl.value.trim();
+  if (!name) {
+    designStatus.textContent = 'Escribe un nombre para guardarla.';
+    designNameEl.focus();
+    return;
+  }
+  const exists = store.loadDesigns().some((d) => d.name === name);
+  if (exists && !window.confirm(`Ya existe "${name}". ¿Reemplazarla?`)) return;
+  designStatus.textContent = store.saveDesign(name, store.captureForm(form)) ?? `Guardaste "${name}".`;
+  showDesigns();
+}
+document.getElementById('saveDesignBtn').addEventListener('click', saveCurrentDesign);
+designNameEl.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter') return;
+  e.preventDefault();
+  saveCurrentDesign();
 });
 
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if (!window.confirm('¿Volver todos los campos a sus valores iniciales? Tus cajas guardadas no se borran.')) return;
+  form.reset();
+  recompute();
+});
+
+store.applyForm(form, store.loadForm());
+showDesigns();
 recompute();
 // La vista 3D es la que se abre al entrar.
 selectTab(true);

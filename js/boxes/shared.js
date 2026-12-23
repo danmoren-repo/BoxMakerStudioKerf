@@ -39,13 +39,14 @@ export function autoTabWidthFromSpans(spans, thickness) {
 // validaciones: grosores, holguras, medidas de manija.
 export const isPositive = (value) => Number.isFinite(value) && value > 0;
 
+export const KERF_INVALID = 'Escribe el kerf como un número de 0 en adelante.';
 export const KERF_TOO_BIG = 'El kerf debe ser menor que el grosor del material.';
 
 export function validateBasics({ t, kerf, tabWidth, Lo, Wo, Ho }) {
   const errors = [];
 
   if (!isPositive(t)) errors.push('El grosor del material debe ser mayor que 0.');
-  if (!Number.isFinite(kerf) || kerf < 0) errors.push('El kerf no puede ser negativo.');
+  if (!Number.isFinite(kerf) || kerf < 0) errors.push(KERF_INVALID);
   if (!isPositive(tabWidth)) errors.push('El ancho de espiga debe ser mayor que 0.');
   if (!isPositive(Lo) || !isPositive(Wo) || !isPositive(Ho)) {
     errors.push('Largo, ancho y alto deben ser mayores que 0.');

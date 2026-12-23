@@ -23,6 +23,12 @@ export function pathFromPoints(points) {
   return `${parts.join(' ')}Z`;
 }
 
+// Alto de letra del nombre de una pieza: proporcional a su lado corto, con topes.
+// Lo comparten el SVG y el DXF.
+export function labelSize(bbox) {
+  return round(Math.min(Math.max(Math.min(bbox.width, bbox.height) / 6, 3), 10));
+}
+
 export function boundingBox(points) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const p of points) {

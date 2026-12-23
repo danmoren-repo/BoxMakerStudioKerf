@@ -45,6 +45,9 @@
       NO_TAB_ROOM, sweptBandError, sweptBandLengthError,
     } from './js/boxes/dividers.js';
 
+    import { runWorkshopChecks, OPEN, OPEN_DIV } from './test/workshop-checks.js';
+    import { runExportChecks } from './test/export-checks.js';
+
     const results = [];
     const TOL = 1e-6;
     const near = (a, b, tol = TOL) => Math.abs(a - b) <= tol;
@@ -111,6 +114,9 @@
         });
       }
     });
+
+    runWorkshopChecks(check, assert);
+    runExportChecks(check, assert);
 
     check('buildBox con parámetros válidos no produce errores', () => {
       assert(box.errors.length === 0, box.errors.join(' | '));
@@ -2872,6 +2878,8 @@
     });
 
     runPoseChecks('espigas', buildBox(FINGER), FINGER);
+    runPoseChecks('sin tapa', buildBox(OPEN), OPEN);
+    runPoseChecks('sin tapa con divisores', buildBox(OPEN_DIV), OPEN_DIV);
     runPoseChecks('plana', buildBox(FLAT), FLAT);
     runPoseChecks('plana con perilla', buildBox(POSE_FLAT_GRIP), POSE_FLAT_GRIP);
     const FINGER_DIV = { ...FINGER, lengthDividers: 2, widthDividers: 1, dividerMode: 'tabbed' };
@@ -3171,6 +3179,8 @@
       const r = stage3d.querySelector('canvas').getBoundingClientRect();
       const cx = r.left + r.width / 2 + dx, cy = r.top + r.height / 2 + dy;
       const c = stage3d.querySelector('canvas');
+      // Un puntero simulado no se puede capturar ni soltar.
+      c.setPointerCapture = c.releasePointerCapture = () => {};
       const ev = (type, x) => new PointerEvent(type, { clientX: x, clientY: cy, bubbles: true, buttons: type === 'pointerup' ? 0 : 1 });
       c.dispatchEvent(ev('pointerdown', cx));
       c.dispatchEvent(ev('pointerup', cx + upDx));

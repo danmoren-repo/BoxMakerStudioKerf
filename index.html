@@ -4,108 +4,153 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BoxMaker</title>
+  <meta name="description" content="Generador paramétrico de cajas para corte láser: planos en SVG y DXF, acomodo en planchas y vista 3D.">
   <link rel="stylesheet" href="css/studio-kerf-tokens.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div class="layout">
     <aside class="sidebar">
-      <h1>BoxMaker</h1>
-      <p class="tagline">Generador paramétrico de cajas para corte láser</p>
+      <header class="sidebar-head">
+        <div>
+          <h1>BoxMaker</h1>
+          <p class="tagline">Generador paramétrico de cajas para corte láser</p>
+        </div>
+        <button type="button" class="btn btn-quiet" id="resetBtn">Restablecer</button>
+      </header>
 
       <form id="params">
         <fieldset>
-          <legend>Dimensiones</legend>
-
-          <div class="field">
-            <label for="length">Largo <span class="unit">mm</span></label>
-            <input type="number" id="length" name="length" value="200" step="0.1" min="0.01" inputmode="decimal">
-          </div>
-
-          <div class="field">
-            <label for="width">Ancho <span class="unit">mm</span></label>
-            <input type="number" id="width" name="width" value="150" step="0.1" min="0.01" inputmode="decimal">
-          </div>
-
-          <div class="field">
-            <label for="height">Alto <span class="unit">mm</span></label>
-            <input type="number" id="height" name="height" value="80" step="0.1" min="0.01" inputmode="decimal">
-          </div>
-
-          <div class="field field-radio-group">
-            <span class="field-label">Medidas</span>
-            <div class="radio-option">
-              <input type="radio" id="dim-outer" name="dimensionMode" value="outer" checked>
-              <label for="dim-outer">Exteriores</label>
+          <legend>Medidas</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="length">Largo <span class="unit">mm</span></label>
+              <input type="number" id="length" name="length" value="200" step="0.1" min="0.01" inputmode="decimal">
             </div>
-            <div class="radio-option">
-              <input type="radio" id="dim-inner" name="dimensionMode" value="inner">
-              <label for="dim-inner">Interiores</label>
+            <div class="field">
+              <label for="width">Ancho <span class="unit">mm</span></label>
+              <input type="number" id="width" name="width" value="150" step="0.1" min="0.01" inputmode="decimal">
             </div>
+            <div class="field">
+              <label for="height">Alto <span class="unit">mm</span></label>
+              <input type="number" id="height" name="height" value="80" step="0.1" min="0.01" inputmode="decimal">
+            </div>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Tipo de medidas">
+            <label><input type="radio" id="dim-outer" name="dimensionMode" value="outer" checked><span>Exteriores</span></label>
+            <label><input type="radio" id="dim-inner" name="dimensionMode" value="inner"><span>Interiores</span></label>
+          </div>
+          <p class="help" data-dim-help="outer">La caja terminada mide exactamente esto por fuera.</p>
+          <p class="help" data-dim-help="inner" hidden>El espacio útil dentro de la caja mide esto.</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Material</legend>
+          <div class="field-row">
+            <div class="field">
+              <label for="thickness">Grosor <span class="unit">mm</span></label>
+              <input type="number" id="thickness" name="thickness" value="3" step="0.1" min="0.01" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="kerf">Kerf <span class="unit">mm</span></label>
+              <input type="number" id="kerf" name="kerf" value="0.15" step="0.01" min="0.01" inputmode="decimal">
+            </div>
+          </div>
+          <details class="hint">
+            <summary>Calibrar el kerf</summary>
             <p class="help">
-              "Exteriores": la caja terminada mide exactamente esto por fuera.
-              "Interiores": el espacio útil dentro de la caja mide esto.
+              El kerf es el ancho que se come el láser. MDF 3 mm ≈ 0.10–0.20,
+              acrílico ≈ 0.15–0.25. Este cupón te dice el tuyo.
             </p>
-          </div>
+            <ol class="help steps">
+              <li>Descárgalo y córtalo en el mismo material, con la misma potencia y velocidad de la caja.</li>
+              <li>Une las dos piezas que tengan el mismo número de muescas.</li>
+              <li>El par 1 es el más flojo y el último el más apretado. Busca el primero que entre a presión con la mano y no baile.</li>
+              <li>Toca su número aquí abajo. Si queda entre dos, escribe tú un valor intermedio.</li>
+            </ol>
+            <p class="help">
+              Si todos bailan, escribe 0.40 en Kerf y descarga otro. Si ni el 1 entra,
+              revisa el enfoque o el grosor real de la lámina.
+            </p>
+            <div class="coupon" data-coupon="kerf">
+              <button type="button" class="btn" id="kerfCouponBtn">Descargar cupón de kerf</button>
+              <div class="coupon-values" id="kerfCouponValues" role="group" aria-label="Par que calzó mejor" hidden></div>
+            </div>
+          </details>
+        </fieldset>
 
-          <div class="field field-radio-group">
-            <span class="field-label">Tapa</span>
-            <div class="radio-option">
+        <fieldset>
+          <legend>Tapa</legend>
+          <div class="lid-cards" role="radiogroup" aria-label="Tipo de tapa">
+            <label class="lid-card">
               <input type="radio" id="lid-finger" name="lidType" value="finger" checked>
-              <label for="lid-finger">Con espigas</label>
-            </div>
-            <div class="radio-option">
+              <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M8 8h32v20H8z"/><path d="M8 12h5V8M18 8v4h6V8M30 8v4h5V8"/></svg>
+              <span>Con espigas</span>
+            </label>
+            <label class="lid-card">
               <input type="radio" id="lid-flat" name="lidType" value="flat">
-              <label for="lid-flat">Plana (apoyada)</label>
-            </div>
-            <div class="radio-option">
+              <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M8 14h32v14H8z"/><path class="lid" d="M8 9h32v4H8z"/></svg>
+              <span>Plana</span>
+            </label>
+            <label class="lid-card">
               <input type="radio" id="lid-sliding" name="lidType" value="sliding">
-              <label for="lid-sliding">Deslizante</label>
-            </div>
-            <div class="radio-option">
+              <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M8 14h32v14H8z"/><path class="lid" d="M16 10h30v3H16z"/><path d="M38 5h6m-2-2 2 2-2 2"/></svg>
+              <span>Deslizante</span>
+            </label>
+            <label class="lid-card">
               <input type="radio" id="lid-hinged" name="lidType" value="hinged">
-              <label for="lid-hinged">Con bisagra</label>
-            </div>
-            <div class="radio-option">
+              <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M8 14h32v14H8z"/><path class="lid" d="M9 13 26 2"/><circle cx="9" cy="13" r="2"/></svg>
+              <span>Bisagra</span>
+            </label>
+            <label class="lid-card">
               <input type="radio" id="lid-hingedDouble" name="lidType" value="hingedDouble">
-              <label for="lid-hingedDouble">Con bisagra doble</label>
-            </div>
-            <!-- Una explicación por tapa: app.js muestra solo la de la tapa elegida. -->
-            <p class="help" data-lid-help="finger">
-              La tapa encaja dentro como el resto de las piezas.
-            </p>
-            <p class="help" data-lid-help="flat" hidden>
-              Un rectángulo liso que se apoya encima de las paredes, que se
-              acortan un grosor para que el alto total siga siendo el que pediste.
-              Con la casilla "Agarradera" se le agrega una perilla armada de dos
-              piezas que atraviesa la tapa y un inserto pegado por debajo.
-            </p>
-            <p class="help" data-lid-help="sliding" hidden>
-              La tapa entra por el frente, que queda más bajo, y corre por un
-              canal grabado en las paredes o sobre dos soportes pegados por dentro
-              (elige el método abajo).
-            </p>
-            <p class="help" data-lid-help="hinged" hidden>
-              La tapa queda unida por una bisagra del mismo material — una espiga
-              cuadrada maciza sale de cada canto lateral, cerca de la esquina
-              trasera, y encaja en un agujero de su pared. Las cuatro paredes quedan
-              a la altura completa y la tapa encaja a ras entre ellas, con 0.2 mm de
-              juego; termina antes del fondo para que su parte trasera gire hacia
-              adentro sin trabarse. La manija se apoya en la muesca del frente y es
-              lo que sostiene la tapa cerrada.
-            </p>
-            <p class="help" data-lid-help="hingedDouble" hidden>
-              La tapa se parte en dos mitades iguales, cada una con su propia
-              bisagra cerca de su propio lateral, girando sobre un eje de adelante
-              hacia atrás — se abren como dos alas y se encuentran en el medio. Las
-              paredes frontal y trasera quedan a la altura completa (las mitades
-              encajan a ras, no apoyadas encima), y cada mitad lleva una lengüeta que
-              sobresale por el frente y el fondo a la vez: es el tirador y también lo
-              único que sostiene esa mitad cerrada.
-            </p>
+              <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M8 14h32v14H8z"/><path class="lid" d="M9 13 17 3M39 13 31 3"/><circle cx="9" cy="13" r="2"/><circle cx="39" cy="13" r="2"/></svg>
+              <span>Bisagra doble</span>
+            </label>
+            <label class="lid-card">
+              <input type="radio" id="lid-none" name="lidType" value="none">
+              <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M8 8v20h32V8"/><path d="M8 8h32" stroke-dasharray="2 3"/></svg>
+              <span>Sin tapa</span>
+            </label>
           </div>
+          <p class="help" data-lid-help="finger">
+            La tapa encaja dentro como el resto de las piezas.
+          </p>
+          <p class="help" data-lid-help="flat" hidden>
+            Un rectángulo liso que se apoya encima de las paredes, que se
+            acortan un grosor para que el alto total siga siendo el que pediste.
+            Con la casilla "Agarradera" se le agrega una perilla armada de dos
+            piezas que atraviesa la tapa y un inserto pegado por debajo.
+          </p>
+          <p class="help" data-lid-help="sliding" hidden>
+            La tapa entra por el frente, que queda más bajo, y corre por un
+            canal grabado en las paredes o sobre dos soportes pegados por dentro
+            (elige el método abajo).
+          </p>
+          <p class="help" data-lid-help="hinged" hidden>
+            La tapa queda unida por una bisagra del mismo material — una espiga
+            cuadrada maciza sale de cada canto lateral, cerca de la esquina
+            trasera, y encaja en un agujero de su pared. Las cuatro paredes quedan
+            a la altura completa y la tapa encaja a ras entre ellas, con 0.2 mm de
+            juego; termina antes del fondo para que su parte trasera gire hacia
+            adentro sin trabarse. La manija se apoya en la muesca del frente y es
+            lo que sostiene la tapa cerrada.
+          </p>
+          <p class="help" data-lid-help="hingedDouble" hidden>
+            La tapa se parte en dos mitades iguales, cada una con su propia
+            bisagra cerca de su propio lateral, girando sobre un eje de adelante
+            hacia atrás — se abren como dos alas y se encuentran en el medio. Las
+            paredes frontal y trasera quedan a la altura completa (las mitades
+            encajan a ras, no apoyadas encima), y cada mitad lleva una lengüeta que
+            sobresale por el frente y el fondo a la vez: es el tirador y también lo
+            único que sostiene esa mitad cerrada.
+          </p>
+          <p class="help" data-lid-help="none" hidden>
+            Una bandeja: fondo y cuatro paredes a la altura completa, con el canto
+            de arriba liso.
+          </p>
 
-          <div class="field sliding-fields" id="slidingFields" hidden>
+          <div class="lid-fields" id="slidingFields" hidden>
             <div class="field field-radio-group">
               <span class="field-label">Método del riel</span>
               <div class="radio-option">
@@ -116,13 +161,13 @@
                 <input type="radio" id="slide-supports" name="slideMethod" value="supports">
                 <label for="slide-supports">Soportes pegados</label>
               </div>
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 "Canal grabado": la tapa corre en un canal vaciado en laterales y fondo.
                 "Soportes pegados": la caja queda cerrada como la de espigas, con una
                 ventana en TOP; dos placas (SUPPORT 1 y 2) se pegan por dentro de los
                 laterales, apoyadas en la base, y la tapa corre sobre ellas, sujeta por
                 el marco de la ventana. No se graba nada: mejor para material delgado.
-              </p>
+              </p></details>
             </div>
             <div class="field">
               <label for="lidThickness">Grosor de la tapa <span class="unit">mm</span></label>
@@ -149,28 +194,28 @@
                 <input type="checkbox" id="windowFrameAuto" name="windowFrameAuto" checked>
                 <label for="windowFrameAuto">Automático (grosor + 4.5 mm)</label>
               </div>
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 Cuánto material de TOP queda alrededor de la ventana, medido desde la
                 cara interior de cada pared. Es lo que sujeta la tapa por arriba.
-              </p>
+              </p></details>
             </div>
 
             <div class="field">
               <label for="slideClearance">Holgura lateral <span class="unit">mm</span></label>
               <input type="number" id="slideClearance" name="slideClearance" value="0.2" step="0.05" min="0" inputmode="decimal">
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 El juego a los costados, para que la tapa corra sin rozar: con
                 canal grabado, cuánto más alto es el canal que la tapa; con
                 soportes, cuánto más angosta es la tapa que el hueco entre
                 soportes. Es aparte del kerf. Calíbrala con un recorte antes de
                 cortar la caja.
-              </p>
+              </p></details>
             </div>
 
             <div class="field" id="verticalClearanceField" hidden>
               <label for="verticalClearance">Holgura vertical <span class="unit">mm</span></label>
               <input type="number" id="verticalClearance" name="verticalClearance" value="1.2" step="0.1" min="0" inputmode="decimal">
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 El aire que queda ENCIMA de la tapa, entre ella y TOP: o sea
                 cuánto más alta que la tapa es la ranura por donde entra. Va
                 aparte de la lateral porque las dos no quieren el mismo número —
@@ -178,11 +223,11 @@
                 deslizarla. Subirla no agranda la caja por fuera: baja el canto
                 de los soportes, así que el espacio útil de adentro pierde lo
                 mismo que gana la ranura.
-              </p>
+              </p></details>
             </div>
           </div>
 
-          <div class="field hinged-fields" id="hingedFields" hidden>
+          <div class="lid-fields" id="hingedFields" hidden>
             <div class="field">
               <label for="pegSize">Tamaño de la espiga <span class="unit">mm</span></label>
               <input type="number" id="pegSize" name="pegSize" value="3" step="0.5" min="0.1" inputmode="decimal">
@@ -190,27 +235,38 @@
                 <input type="checkbox" id="pegSizeAuto" name="pegSizeAuto" checked>
                 <label for="pegSizeAuto">Automático (igual al grosor)</label>
               </div>
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 Cuadrado macizo que hace de eje de la bisagra. Con bisagra
                 simple sale del canto lateral de la tapa, cerca de la
                 esquina trasera; con bisagra doble sale del canto exterior
                 de cada mitad, hacia la pared frontal y trasera. A mano, se
                 calibra cortando.
-              </p>
+              </p></details>
             </div>
 
             <div class="field">
               <label for="hingeClearance">Holgura del agujero <span class="unit">mm</span></label>
               <input type="number" id="hingeClearance" name="hingeClearance" value="0.5" step="0.1" min="0" inputmode="decimal">
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 Diámetro de más sobre el agujero que la espiga necesita para girar
                 sin trabarse. Calíbrala con una prueba antes de cortar la caja:
                 dura si es poca, bamboleante si es mucha.
+              </p></details>
+            </div>
+          
+            <div class="coupon" data-coupon="hinge">
+              <button type="button" class="btn" id="hingeCouponBtn">Descargar cupón de bisagra</button>
+              <p class="help">
+                Primero calibra el kerf. Es una placa con cinco agujeros y una espiga
+                suelta: del 1, el más justo, al 5, el más holgado. Córtala, gira la
+                espiga en cada agujero y toca el número de muescas del que gira
+                suave sin bailar.
               </p>
+              <div class="coupon-values" id="hingeCouponValues" role="group" aria-label="Holgura que calzó mejor" hidden></div>
             </div>
           </div>
 
-          <div class="field" id="handleFields" hidden>
+          <div class="lid-fields" id="handleFields" hidden>
             <span class="field-label">Manija</span>
             <div class="field">
               <label for="handleWidth">Ancho de la manija <span class="unit">mm</span></label>
@@ -225,17 +281,17 @@
                 <label for="handleDepthAuto">Automática (grosor + 5)</label>
               </div>
             </div>
-            <p class="help">
+            <details class="hint"><summary>Más información</summary><p class="help">
               La lengüeta por donde se agarra la tapa. Con la tapa con
               bisagra sobresale del frente y entra en una muesca de la
               pared; con la tapa deslizante sobresale al aire, por delante
               de la caja, y sirve para tirar de ella. Ojo: con la tapa
               deslizante la caja cerrada ocupa lo que dice "Exterior" MÁS
               esta profundidad hacia el frente.
-            </p>
+            </p></details>
           </div>
 
-          <div class="field flat-fields" id="flatFields" hidden>
+          <div class="lid-fields" id="flatFields" hidden>
             <div class="field field-checkbox">
               <input type="checkbox" id="grip" name="grip">
               <label for="grip">Agarradera</label>
@@ -253,7 +309,7 @@
                 <label for="gripStemSpan">Ancho del agujero en cruz <span class="unit">mm</span></label>
                 <input type="number" id="gripStemSpan" name="gripStemSpan" value="16" step="1" min="1" inputmode="decimal">
               </div>
-              <p class="help">
+              <details class="hint"><summary>Más información</summary><p class="help">
                 Perilla armada de dos piezas en domo que se encastran a 90°
                 y bajan a presión por un agujero en cruz en la tapa y otro
                 igual en un inserto pegado por debajo. El diámetro es el
@@ -261,28 +317,31 @@
                 cuánto vástago tiene que atravesar las dos capas — tiene que
                 quedar bastante más chico que el diámetro, para que el domo
                 se apoye sobre la tapa sin pasar por el agujero.
-              </p>
+              </p></details>
             </div>
           </div>
+        </fieldset>
 
-          <div class="field">
-            <span class="field-label">Divisores internos</span>
+        <fieldset>
+          <legend>Divisores internos</legend>
+          <div class="field-row">
             <div class="field">
-              <label for="lengthDividers">Divisores de largo</label>
-              <input type="number" id="lengthDividers" name="lengthDividers" value="0" step="1" min="0" inputmode="numeric">
+              <label for="lengthDividers">De largo</label>
+              <input type="number" id="lengthDividers" name="lengthDividers" value="0" step="1" min="0" max="40" inputmode="numeric">
             </div>
             <div class="field">
-              <label for="widthDividers">Divisores de ancho</label>
-              <input type="number" id="widthDividers" name="widthDividers" value="0" step="1" min="0" inputmode="numeric">
+              <label for="widthDividers">De ancho</label>
+              <input type="number" id="widthDividers" name="widthDividers" value="0" step="1" min="0" max="40" inputmode="numeric">
             </div>
-            <div class="field" id="dividerModeField" hidden>
+          </div>
+          <div class="field" id="dividerModeField" hidden>
               <label for="dividerMode">Tipo de divisor</label>
               <select id="dividerMode" name="dividerMode">
                 <option value="loose" selected>Sueltos (deslizables)</option>
                 <option value="tabbed">Fijos con cejilla</option>
               </select>
             </div>
-            <p class="help">
+          <details class="hint"><summary>Más información</summary><p class="help">
               Parten el interior en compartimentos: "de largo" agrega
               placas que parten el Largo en columnas, "de ancho" agrega
               placas que parten el Ancho en filas. Se reparten solas, a
@@ -293,51 +352,98 @@
               a presión y se pueden sacar; "Fijos con cejilla" llevan una
               cejilla en cada extremo que entra en una ranura de la pared,
               así no hace falta pegarlos.
-            </p>
-          </div>
+            </p></details>
         </fieldset>
 
         <fieldset>
-          <legend>Material</legend>
-
+          <legend>Plancha</legend>
           <div class="field">
-            <label for="thickness">Grosor del material <span class="unit">mm</span></label>
-            <input type="number" id="thickness" name="thickness" value="3" step="0.1" min="0.01" inputmode="decimal">
+            <label for="bedPreset">Cama del láser o plancha</label>
+            <select id="bedPreset" name="bedPreset">
+              <option value="none">Sin límite (una sola hoja)</option>
+              <option value="300x200">300 × 200 mm</option>
+              <option value="400x300">400 × 300 mm</option>
+              <option value="600x400">600 × 400 mm</option>
+              <option value="900x600">900 × 600 mm</option>
+              <option value="900x1200" selected>900 × 1200 mm</option>
+              <option value="1300x900">1300 × 900 mm</option>
+              <option value="custom">Otra medida…</option>
+            </select>
           </div>
-
-          <div class="field">
-            <label for="kerf">Kerf <span class="unit">mm</span></label>
-            <input type="number" id="kerf" name="kerf" value="0.15" step="0.01" min="0.01" inputmode="decimal">
-            <p class="help">
-              Ancho que se come el láser. Calíbralo con un corte de prueba:
-              MDF 3 mm ≈ 0.10–0.20, acrílico ≈ 0.15–0.25.
-            </p>
+          <div class="field-row" id="bedCustom" hidden>
+            <div class="field">
+              <label for="bedWidth">Ancho <span class="unit">mm</span></label>
+              <input type="number" id="bedWidth" name="bedWidth" value="600" step="1" min="1" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="bedHeight">Alto <span class="unit">mm</span></label>
+              <input type="number" id="bedHeight" name="bedHeight" value="400" step="1" min="1" inputmode="decimal">
+            </div>
           </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="sheetGap">Separación <span class="unit">mm</span></label>
+              <input type="number" id="sheetGap" name="sheetGap" value="5" step="0.5" min="0" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label for="sheetMargin">Margen <span class="unit">mm</span></label>
+              <input type="number" id="sheetMargin" name="sheetMargin" value="5" step="0.5" min="0" inputmode="decimal">
+            </div>
+          </div>
+          <div class="field field-checkbox">
+            <input type="checkbox" id="allowRotate" name="allowRotate" checked>
+            <label for="allowRotate">Girar piezas 90° si ahorra material</label>
+          </div>
+          <p class="help">Sólo gira cuando ahorra una plancha o cuando rectas no caben. Apágalo si
+            la veta tiene que ir siempre en el mismo sentido.</p>
         </fieldset>
 
-        <fieldset>
-          <legend>Junta (finger joint)</legend>
-
+        <details class="group">
+          <summary>Espigas de la junta</summary>
           <div class="field field-checkbox">
             <input type="checkbox" id="tabAuto" name="tabAuto" checked>
-            <label for="tabAuto">Auto</label>
+            <label for="tabAuto">Ancho automático</label>
           </div>
-
           <div class="field">
-            <label for="tabWidth">Ancho de espiga (tab) <span class="unit">mm</span></label>
-            <input type="number" id="tabWidth" name="tabWidth" value="18" step="0.1" min="0.01" inputmode="decimal">
-            <p class="help">Con Auto activo se calcula desde el grosor del material.</p>
+              <label for="tabWidth">Ancho de espiga <span class="unit">mm</span></label>
+              <input type="number" id="tabWidth" name="tabWidth" value="18" step="0.1" min="0.01" inputmode="decimal">
+            </div>
+          <p class="help">En automático se calcula desde el grosor del material.</p>
+        </details>
+
+        <details class="group" id="designsGroup">
+          <summary>Mis cajas guardadas</summary>
+          <div class="save-row">
+            <label for="designName" class="visually-hidden">Nombre de la caja</label>
+            <input type="text" id="designName" maxlength="60" placeholder="Nombre de la caja" autocomplete="off">
+            <button type="button" class="btn" id="saveDesignBtn">Guardar</button>
           </div>
-        </fieldset>
-
-        <div id="warnings"></div>
-        <div id="summary"></div>
-
-        <button type="button" id="downloadBtn">Descargar SVG</button>
+          <p class="help" id="designStatus" role="status"></p>
+          <ul id="designList" class="design-list"></ul>
+          <p class="help">Se guardan sólo en este navegador.</p>
+        </details>
       </form>
+
+      <div class="export-bar">
+        <div class="export-options">
+          <label for="exportFormat" class="visually-hidden">Formato</label>
+          <select id="exportFormat" name="exportFormat" form="params">
+            <option value="svg" selected>SVG</option>
+            <option value="dxf">DXF</option>
+          </select>
+          <div class="field-checkbox">
+            <!-- Sin name a propósito: no se recuerda, para que los nombres nunca lleguen al láser por olvido. -->
+            <input type="checkbox" id="exportLabels" form="params">
+            <label for="exportLabels">Incluir nombres</label>
+          </div>
+        </div>
+        <p id="exportError" class="export-error" hidden></p>
+        <button type="button" id="downloadBtn">Descargar SVG</button>
+      </div>
     </aside>
 
     <main class="preview-area">
+      <div id="warnings" role="status" aria-live="polite"></div>
       <div class="preview-tabs">
         <div role="tablist" aria-label="Vista previa">
           <button type="button" role="tab" id="tabPieces" aria-selected="true" aria-controls="preview">Piezas</button>
@@ -356,6 +462,14 @@
         <p id="dimsPanel" class="dims-panel" hidden></p>
       </div>
       <p id="engraveNote" class="engrave-note" hidden></p>
+      <dl id="summary" class="stats"></dl>
+      <details id="pieceList" class="piece-list">
+        <summary>Lista de piezas</summary>
+        <table>
+          <thead><tr><th scope="col">Pieza</th><th scope="col">Medidas (mm)</th><th scope="col">Plancha</th></tr></thead>
+          <tbody id="pieceRows"></tbody>
+        </table>
+      </details>
     </main>
   </div>
 

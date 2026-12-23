@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url)).replace(/\/$/, '');
 const PORT = Number(process.env.PORT ?? 8000);
+// Sólo esta computadora. Para probar desde el teléfono: HOST=0.0.0.0 node dev-server.mjs
+const HOST = process.env.HOST ?? '127.0.0.1';
+// Sólo lo que la app necesita: el resto de la carpeta (.git, .claude, notas) no se sirve.
+const PUBLIC = /^\/(index\.html|test\.html|(js|css|vendor|test)\/[^\\]*)$/;
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -17,8 +21,19 @@ const TYPES = {
 };
 
 createServer(async (req, res) => {
-  const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-  const target = join(ROOT, normalize(pathname === '/' ? '/index.html' : pathname));
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+  } catch {
+    res.writeHead(400).end('bad request');
+    return;
+  }
+  const path = normalize(pathname === '/' ? '/index.html' : pathname);
+  if (!PUBLIC.test(path) || path.includes('/.')) {
+    res.writeHead(404).end('not found');
+    return;
+  }
+  const target = join(ROOT, path);
   if (target !== ROOT && !target.startsWith(ROOT + sep)) {
     res.writeHead(403).end('forbidden');
     return;
@@ -33,4 +48,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('not found');
   }
-}).listen(PORT, () => console.log(`BoxMaker en http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`BoxMaker en http://localhost:${PORT}`));

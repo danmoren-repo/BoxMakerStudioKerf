@@ -22,8 +22,9 @@ import {
 // Suggested finger width: ~3x material thickness, never under 6 mm, and always
 // small enough that the shortest joint still gets at least three segments.
 // Grosores que se apilan en el alto y no son espacio útil: fondo y tapa, más
-// TOP-INSERT cuando la tapa plana lleva agarradera.
+// TOP-INSERT cuando la tapa plana lleva agarradera. Sin tapa, sólo el fondo.
 function heightLayers({ lidType, grip }) {
+  if (lidType === 'none') return 1;
   return lidType === 'flat' && grip === true ? 3 : 2;
 }
 
@@ -55,6 +56,7 @@ export function buildBox(params) {
   const { thickness: t, kerf, tabWidth, lidType = 'finger' } = params;
   const { Lo, Wo, Ho } = boxDimensions(params);
   const flatLid = lidType === 'flat';
+  const openTop = lidType === 'none';
   const gripEnabled = flatLid && params.grip === true;
   const gd = gripEnabled ? gripDiameterFor(params) : null;
   const gs = gripEnabled ? gripStemSpanFor(params) : null;
@@ -77,7 +79,7 @@ export function buildBox(params) {
   const innerHeight = Ho - heightLayers(params) * t;
   const dividerHeight = innerHeight;
 
-  const errors = validate({ Lo, Wo, Ho, spanX, spanY, spanZ, t, kerf, tabWidth, flatLid });
+  const errors = validate({ Lo, Wo, Ho, spanX, spanY, spanZ, t, kerf, tabWidth, flatLid, openTop });
   if (gripEnabled && errors.length === 0) {
     errors.push(...validateGrip({
       t, gd, gs, spanX, spanY,
@@ -137,8 +139,8 @@ export function buildBox(params) {
   const SOLID = { startsSolid: true };
 
   // Con tapa plana el canto superior de las paredes queda liso: no hay nada que
-  // encaje ahí, la tapa solo se apoya encima.
-  const lidEdge = (spec) => (flatLid ? { gender: 'plain' } : spec);
+  // encaje ahí, la tapa solo se apoya encima. Sin tapa, igual.
+  const lidEdge = (spec) => (flatLid || openTop ? { gender: 'plain' } : spec);
 
   const endWall = {
     width: Lo,
@@ -197,7 +199,7 @@ export function buildBox(params) {
     { id: 'bottom', label: 'BOTTOM', ...cap },
     { id: 'front', label: 'FRONT', ...endWall },
     { id: 'left', label: 'LEFT', ...sideWall },
-    topSpec,
+    ...(openTop ? [] : [topSpec]),
     { id: 'back', label: 'BACK', ...endWall },
     { id: 'right', label: 'RIGHT', ...sideWall },
   ];
@@ -241,9 +243,11 @@ export function buildBox(params) {
   wall('back', V(0, Wo / 2 - t / 2, wallHeight / 2), V(0, -1, 0));
   wall('left', V(-Lo / 2 + t / 2, 0, wallHeight / 2), V(1, 0, 0));
   wall('right', V(Lo / 2 - t / 2, 0, wallHeight / 2), V(-1, 0, 0));
-  place(byId('top'), {
-    center: V(0, 0, Ho - t / 2), normal: V(0, 0, -1), up: V(0, 1, 0), group: 'tapa', open: slide(V(0, 0, 1), lift),
-  });
+  if (!openTop) {
+    place(byId('top'), {
+      center: V(0, 0, Ho - t / 2), normal: V(0, 0, -1), up: V(0, 1, 0), group: 'tapa', open: slide(V(0, 0, 1), lift),
+    });
+  }
   if (gripEnabled) {
     place(byId('top-insert'), {
       center: V(0, 0, Ho - 1.5 * t), normal: V(0, 0, -1), up: V(0, 1, 0), group: 'tapa', open: slide(V(0, 0, 1), lift),
@@ -279,18 +283,21 @@ export function buildBox(params) {
   };
 }
 
-function validate({ Lo, Wo, Ho, spanX, spanY, spanZ, t, kerf, tabWidth, flatLid }) {
+function validate({
+  Lo, Wo, Ho, spanX, spanY, spanZ, t, kerf, tabWidth, flatLid, openTop,
+}) {
   const errors = validateBasics({ t, kerf, tabWidth, Lo, Wo, Ho });
   if (errors.length > 0) return errors;
 
   if (kerf >= t) errors.push(KERF_TOO_BIG);
   if (spanX <= 0 || spanY <= 0) {
     errors.push(
-      `El material de ${t} mm es demasiado grueso para una caja de ${Lo} × ${Wo} mm: no queda espacio para la tapa.`,
+      `El material de ${t} mm es demasiado grueso para una caja de ${Lo} × ${Wo} mm: no queda espacio para ${openTop ? 'el fondo' : 'la tapa'}.`,
     );
   }
   if (spanZ <= 0) {
-    errors.push(flatLid
+    if (openTop) errors.push(`Con ${t} mm de material, una caja sin tapa de ${Ho} mm de alto no deja pared suficiente para las espigas.`);
+    else errors.push(flatLid
       ? `Con ${t} mm de material y tapa plana, una caja de ${Ho} mm de alto no deja pared suficiente para las espigas.`
       : `Con ${t} mm de material, una caja de ${Ho} mm de alto no deja pared entre la base y la tapa.`);
   }
