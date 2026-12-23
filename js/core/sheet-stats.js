@@ -1,4 +1,4 @@
-// Números de una lista de planchas: cuánto recorre el láser y cuánto material
+// Números de una lista de láminas: cuánto recorre el láser y cuánto material
 // se aprovecha. Sólo geometría: ni tiempos ni precios, que dependen de cada
 // máquina y cada proveedor.
 
@@ -17,7 +17,7 @@ export function signedArea(points) {
   }, 0) / 2;
 }
 
-// Rectángulo desde la esquina de la plancha hasta la última pieza: lo que hay
+// Rectángulo desde la esquina de la lámina hasta la última pieza: lo que hay
 // que tener de material, y de ahí para afuera, el retazo que queda.
 export function occupied(sheet) {
   const points = sheet.items.flatMap((item) => item.points);

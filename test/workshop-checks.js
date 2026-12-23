@@ -1,4 +1,4 @@
-// Checks del acomodo en planchas, los cupones, la caja sin tapa y los límites.
+// Checks del acomodo en láminas, los cupones, la caja sin tapa y los límites.
 import { boundingBox } from '../js/core/geometry.js';
 import { nestPanels } from '../js/core/nesting.js';
 import { signedArea, pathLength, sheetStats } from '../js/core/sheet-stats.js';
@@ -49,7 +49,7 @@ const signature = (points, features) => (features ?? []).flatMap((f) => f.points
 
 export function runWorkshopChecks(check, assert) {
   for (const [boxName, build] of Object.entries(BOXES)) {
-    check(`acomodo ${boxName}: completo, sin choques, dentro de la plancha y sin reflejar`, () => {
+    check(`acomodo ${boxName}: completo, sin choques, dentro de la lámina y sin reflejar`, () => {
       const box = build();
       assert(box.errors.length === 0, box.errors.join(' | '));
       for (const [optName, opts] of Object.entries(OPTIONS)) {
@@ -169,14 +169,14 @@ export function runWorkshopChecks(check, assert) {
     }
   });
 
-  check('acomodo: sólo gira si ahorra una plancha o si recta no cabe', () => {
+  check('acomodo: sólo gira si ahorra una lámina o si recta no cabe', () => {
     const bed = { width: 900, height: 1200 };
     const turned = (box, opts) => nestPanels(box.panels, opts).sheets.flatMap((s) => s.items).filter((i) => i.rotated).length;
     assert(turned(BOXES.espigas(), { bed }) === 0, 'giró una caja que cabía recta');
     const big = buildBox({ ...BASE, length: 600, width: 500, height: 300 });
     const free = nestPanels(big.panels, { bed }).sheets.length;
     const fixed = nestPanels(big.panels, { bed, allowRotate: false }).sheets.length;
-    assert(free < fixed && turned(big, { bed }) > 0, `${free} planchas girando, ${fixed} sin girar`);
+    assert(free < fixed && turned(big, { bed }) > 0, `${free} láminas girando, ${fixed} sin girar`);
     assert(turned(BOXES.espigas(), { bed: { width: 170, height: 260 } }) > 0, 'recta no cabía y no giró');
   });
 

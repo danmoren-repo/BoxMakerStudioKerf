@@ -92,7 +92,7 @@ const COUPONS = {
   hinge: { build: buildHingeCoupon, target: 'hingeClearance' },
 };
 
-let currentSheets = []; // planchas listas para descargar; vacío si hay errores
+let currentSheets = []; // láminas listas para descargar; vacío si hay errores
 // Vista 3D: three.js se carga sólo la primera vez que se abre la pestaña.
 let viewer = null;
 let viewerLoading = null;
@@ -277,12 +277,12 @@ function exportFileName(box) {
   return `boxmaker-${round(length, 1)}x${round(width, 1)}x${round(height, 1)}-t${thickness}${lid}`;
 }
 
-// Descarga las planchas en el formato elegido. Una sale suelta; varias, en un
+// Descarga las láminas en el formato elegido. Una sale suelta; varias, en un
 // ZIP, porque los navegadores bloquean las descargas en ráfaga.
 function downloadSheets(sheets, name, showLabels = exportLabelsEl.checked) {
   const format = exportFormatEl.value;
   const files = sheets.map((sheet, i) => ({
-    name: `${name}${sheets.length > 1 ? `-plancha-${i + 1}` : ''}.${format}`,
+    name: `${name}${sheets.length > 1 ? `-lamina-${i + 1}` : ''}.${format}`,
     data: format === 'dxf'
       ? sheetToDxf(sheet, { showLabels })
       : svgToString(renderSheet(sheet, { showLabels })),
@@ -318,14 +318,14 @@ function showMessages(errors, warnings) {
 const size = ({ width, height }) => `${round(width)} × ${round(height)} mm`;
 
 // En una cama grande, una caja chica se ve diminuta: se muestra sólo la parte
-// ocupada, con un botón para ver la plancha completa. El archivo no cambia.
+// ocupada, con un botón para ver la lámina completa. El archivo no cambia.
 let zoomSheets = true;
 function showSheets(sheets) {
   preview.replaceChildren(...sheets.map((sheet, i) => {
     const used = occupied(sheet);
     const caption = document.createElement('figcaption');
     const text = document.createElement('span');
-    text.textContent = `Plancha ${i + 1} de ${sheets.length}: ${size(sheet)}. `
+    text.textContent = `Lámina ${i + 1} de ${sheets.length}: ${size(sheet)}. `
       + `Las piezas ocupan ${size({ width: Math.ceil(used.width), height: Math.ceil(used.height) })}.`;
     caption.append(text);
 
@@ -337,7 +337,7 @@ function showSheets(sheets) {
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'btn';
-      toggle.textContent = zoomSheets ? 'Ver plancha completa' : 'Acercar a las piezas';
+      toggle.textContent = zoomSheets ? 'Ver lámina completa' : 'Acercar a las piezas';
       toggle.addEventListener('click', () => {
         zoomSheets = !zoomSheets;
         showSheets(currentSheets);
@@ -388,8 +388,8 @@ function showStats(box, params, sheets) {
   if (sheets.length > 0) {
     const last = occupied(sheets[sheets.length - 1]);
     rows.push(
-      ['Planchas', `${sheets.length} (${stats.pieces} piezas)`],
-      [sheets.length > 1 ? 'Material en la última plancha' : 'Material necesario', size({
+      ['Láminas', `${sheets.length} (${stats.pieces} piezas)`],
+      [sheets.length > 1 ? 'Material en la última lámina' : 'Material necesario', size({
         width: Math.ceil(last.width), height: Math.ceil(last.height),
       })],
       ['Recorrido de corte', `${round(stats.cutLength / 1000, 2)} m`],
@@ -411,7 +411,7 @@ function updateDownloadButton() {
   const format = exportFormatEl.value.toUpperCase();
   const count = currentSheets.length;
   downloadBtn.disabled = count === 0;
-  downloadBtn.textContent = count > 1 ? `Descargar ${count} planchas (ZIP con ${format})` : `Descargar ${format}`;
+  downloadBtn.textContent = count > 1 ? `Descargar ${count} láminas (ZIP con ${format})` : `Descargar ${format}`;
 }
 
 function recompute() {
@@ -435,7 +435,7 @@ function recompute() {
   showDims(box);
   pngBtn.disabled = !viewer || !valid;
 
-  // Que una pieza no quepa en la plancha impide cortar, no ver la caja en 3D.
+  // Que una pieza no quepa en la lámina impide cortar, no ver la caja en 3D.
   const nested = valid ? nestPanels(box.panels, sheetOptions) : { sheets: [], errors: [] };
   currentSheets = nested.sheets;
   updateDownloadButton();

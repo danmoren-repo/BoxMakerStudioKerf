@@ -411,6 +411,7 @@ button:focus-visible {
   margin-bottom: 12px;
 }
 
+.sheet-help { margin: 0 0 12px; }
 .field-row .field {
   margin: 0;
 }
@@ -626,7 +627,7 @@ summary {
   width: auto;
 }
 
-/* Sin esto, la columna aplasta las planchas y lo de abajo se les monta encima. */
+/* Sin esto, la columna aplasta las láminas y lo de abajo se les monta encima. */
 .preview-area > * {
   flex-shrink: 0;
 }

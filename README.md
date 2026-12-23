@@ -39,16 +39,16 @@ Luego abre http://localhost:8000 en el navegador. El servidor sólo atiende a tu
 | Profundidad del canal (mm) | la mitad de la pared, máximo 6 | Solo con tapa deslizante y canal grabado. Cuánto muerde el canal hacia dentro de la pared. Con "Automática" marcada es la mitad del grosor, con tope de 6 mm para no fresar de más en maciza gruesa. Nunca puede llegar al grosor completo: atravesaría la pared. |
 | Holgura lateral (mm) | 0.2 | Solo con tapa deslizante. El juego a los costados. Con canal grabado, cuánto más alto se dibuja el canal que la tapa para que corra sin trabarse; con soportes pegados, cuánto más angosta sale la tapa que el hueco entre soportes. Es un número aparte del kerf a propósito: el kerf compensa un corte pasante y el canal es un vaciado, así que recalibrar uno no debe mover el otro. Calíbrala con un recorte antes de cortar la caja entera. |
 | Holgura vertical (mm) | 1.2 | Solo con tapa deslizante de soportes pegados. El aire que queda ENCIMA de la tapa, entre ella y TOP: cuánto más alta que la tapa es la ranura por donde entra. Va aparte de la lateral porque las dos no quieren el mismo número — a los lados conviene justo, de alto conviene suelto o cuesta deslizar la tapa. Subirla **no agranda la caja por fuera**: baja el canto de los soportes y de FRONT, así que el espacio útil de adentro pierde lo mismo que gana la ranura. En modo "Interiores" es al revés: la caja crece para conservar el espacio útil que pediste. |
-| Grosor del material (mm) | 3 | El espesor real de tu plancha (MDF, contrachapado, acrílico, etc.). |
+| Grosor del material (mm) | 3 | El espesor real de tu lámina (MDF, contrachapado, acrílico, etc.). |
 | Kerf (mm) | 0.15 | Es el ancho que se come el láser al cortar. Se calibra con un corte de prueba. Referencia orientativa: MDF 3 mm ≈ 0.10–0.20 mm, acrílico ≈ 0.15–0.25 mm. Debe ser siempre menor que el grosor del material. |
 | Auto (ancho de espiga) | activado | Cuando está activo, calcula el ancho de la espiga (tab) por ti con la regla de abajo. Desactívalo para fijar un valor manual. |
 | Ancho de espiga / tab (mm) | 18 (solo se usa si Auto está apagado) | Con Auto activo se ignora este valor y se recalcula. |
 | Divisores de largo | 0 | Cuántas placas verticales parten la caja en columnas a lo largo del eje Largo. Se reparten solas, a distancias iguales. Todos los divisores van del piso hasta justo debajo de la tapa: a ningún compartimento le queda un techo encima. Con la agarradera de la tapa plana miden un grosor menos, porque debajo de la tapa va pegado TOP-INSERT. |
 | Divisores de ancho | 0 | Cuántas placas verticales parten la caja en filas a lo largo del eje Ancho. Se reparten solas, a distancias iguales. Usando los dos tipos de divisor a la vez, se cruzan con una ranura a media madera y arman una rejilla. El máximo es 40 en cada dirección. |
 | Tipo de divisor | Sueltos | "Sueltos": a presión, como siempre. "Fijos con cejilla": una cejilla por extremo entra en una ranura de la pared y el divisor queda fijo sin pegamento. |
-| Cama del láser o plancha | 900 × 1200 mm | Con una medida, las piezas se reparten en tantas planchas como hagan falta y cada archivo mide exactamente la cama. "Sin límite" deja todo en una sola hoja compacta. Si una pieza no cabe, el aviso dice cuál. |
-| Separación / Margen (mm) | 5 / 5 | Aire entre piezas, y entre las piezas y el borde de la plancha. |
-| Girar piezas 90° si ahorra material | activado | Gira sólo si ahorra una plancha o si rectas no caben (sin límite de cama, si la hoja sale al menos 10 % más chica). Apágalo si la veta tiene que ir siempre en un solo sentido. Las piezas se giran, nunca se reflejan. |
+| Tamaño del material | 900 × 1200 mm | Lo que mide tu lámina o retazo, sin pasarte de la cama de tu láser. Con una medida, las piezas se reparten en tantas láminas como hagan falta y cada archivo mide exactamente eso. "Medida de mi material…" deja escribir la tuya. "Sin límite" deja todo en una sola hoja compacta. Si una pieza no cabe, el aviso dice cuál. |
+| Separación / Margen (mm) | 5 / 5 | Aire entre piezas, y entre las piezas y el borde de la lámina. |
+| Girar piezas 90° si ahorra material | activado | Gira sólo si ahorra una lámina o si rectas no caben (sin límite de cama, si la hoja sale al menos 10 % más chica). Apágalo si la veta tiene que ir siempre en un solo sentido. Las piezas se giran, nunca se reflejan. |
 
 Los valores del formulario se recuerdan en el navegador. En "Mis cajas guardadas" puedes guardar varias con nombre: viven sólo en ese navegador, así que se pierden si borras sus datos.
 
@@ -63,7 +63,7 @@ Los dos usan las mismas funciones que dibujan la caja, así que el número que c
 
 ## Cómo se corta
 
-Se descarga en SVG o en DXF (R12, en milímetros, con las capas `CORTE`, `GRABADO` y `NOMBRES`). El DXF todavía no se ha probado en LightBurn ni en Inkscape: la primera vez, comprueba que una pieza mida lo que debe (en Inkscape, importa con factor de escala manual 1.0, no con el automático). Si hay varias planchas, baja un ZIP con un archivo por plancha. En cada pieza los agujeros van antes que el contorno, para que no quede suelta a mitad del corte; aun así, revisa el orden en tu programa, porque LightBurn puede optimizarlo por su cuenta.
+Se descarga en SVG o en DXF (R12, en milímetros, con las capas `CORTE`, `GRABADO` y `NOMBRES`). El DXF todavía no se ha probado en LightBurn ni en Inkscape: la primera vez, comprueba que una pieza mida lo que debe (en Inkscape, importa con factor de escala manual 1.0, no con el automático). Si hay varias láminas, baja un ZIP con un archivo por lámina. En cada pieza los agujeros van antes que el contorno, para que no quede suelta a mitad del corte; aun así, revisa el orden en tu programa, porque LightBurn puede optimizarlo por su cuenta.
 
 El SVG exportado está en milímetros reales: el `width`/`height` del SVG llevan el sufijo `mm` y el `viewBox` repite los mismos números, así que 1 unidad = 1 mm al abrirlo en Inkscape, LightBurn o software equivalente — no hace falta reescalar nada.
 
@@ -82,9 +82,9 @@ Con un material nuevo, lo primero es hacer un corte de prueba en cartón para ca
 - `js/boxes/` — los tipos de caja concretos: `simple-box.js` (caja cerrada, tapa plana y sin tapa), `sliding-box.js` (tapa deslizante), `sliding-support-box.js` (tapa deslizante con soportes pegados), `hinged-box.js` (tapa con bisagra), `hinged-double-box.js` (tapa con bisagra doble, reutiliza varios parámetros de `hinged-box.js`), `lid-grip.js` (agarradera de la tapa plana), `dividers.js` (divisores internos: columnas, filas, su ranura de cruce y sus cejillas hacia las paredes, reutilizado por los cinco tipos de tapa) y `shared.js` con lo que todos comparten.
 - `js/core/pose.js` — dónde va cada pieza en la caja armada (posición y orientación): matemática pura.
 - `js/preview3d/` — la vista 3D; se carga sólo al abrir la pestaña 3D.
-- `js/core/nesting.js` — acomodo de las piezas en planchas (MaxRects sobre el rectángulo envolvente de cada una); `sheet-stats.js` saca los números y `limits.js` los topes que evitan congelar la pestaña.
+- `js/core/nesting.js` — acomodo de las piezas en láminas (MaxRects sobre el rectángulo envolvente de cada una); `sheet-stats.js` saca los números y `limits.js` los topes que evitan congelar la pestaña.
 - `js/boxes/coupons.js` — los cupones de calibración.
-- `js/render/` — convierte las planchas ya acomodadas en SVG o DXF, y las junta en un ZIP.
+- `js/render/` — convierte las láminas ya acomodadas en SVG o DXF, y las junta en un ZIP.
 - `js/ui/store.js` — lo que se recuerda en el navegador, validado al leerlo.
 - `js/ui/app.js` — conecta el formulario HTML con todo lo anterior: lee los parámetros, recalcula en vivo y genera el nombre del archivo al descargar.
 

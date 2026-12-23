@@ -1,4 +1,4 @@
-// ZIP mínimo, sin comprimir (método STORE): sólo junta las planchas en una
+// ZIP mínimo, sin comprimir (método STORE): sólo junta las láminas en una
 // descarga. La fecha es fija para que el mismo contenido dé el mismo archivo.
 const encoder = new TextEncoder();
 

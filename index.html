@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BoxMaker</title>
-  <meta name="description" content="Generador paramétrico de cajas para corte láser: planos en SVG y DXF, acomodo en planchas y vista 3D.">
+  <meta name="description" content="Generador paramétrico de cajas para corte láser: planos en SVG y DXF, acomodo en láminas y vista 3D.">
   <link rel="stylesheet" href="css/studio-kerf-tokens.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -356,18 +356,18 @@
         </fieldset>
 
         <fieldset>
-          <legend>Plancha</legend>
+          <legend>Lámina</legend>
           <div class="field">
-            <label for="bedPreset">Cama del láser o plancha</label>
+            <label for="bedPreset">Tamaño del material</label>
             <select id="bedPreset" name="bedPreset">
               <option value="none">Sin límite (una sola hoja)</option>
+              <option value="custom">Medida de mi material…</option>
               <option value="300x200">300 × 200 mm</option>
               <option value="400x300">400 × 300 mm</option>
               <option value="600x400">600 × 400 mm</option>
               <option value="900x600">900 × 600 mm</option>
               <option value="900x1200" selected>900 × 1200 mm</option>
               <option value="1300x900">1300 × 900 mm</option>
-              <option value="custom">Otra medida…</option>
             </select>
           </div>
           <div class="field-row" id="bedCustom" hidden>
@@ -380,6 +380,8 @@
               <input type="number" id="bedHeight" name="bedHeight" value="400" step="1" min="1" inputmode="decimal">
             </div>
           </div>
+          <p class="help sheet-help">Lo que mide tu lámina o retazo, sin pasarte de la cama de tu láser.
+            Las piezas se reparten en las láminas que hagan falta.</p>
           <div class="field-row">
             <div class="field">
               <label for="sheetGap">Separación <span class="unit">mm</span></label>
@@ -394,7 +396,7 @@
             <input type="checkbox" id="allowRotate" name="allowRotate" checked>
             <label for="allowRotate">Girar piezas 90° si ahorra material</label>
           </div>
-          <p class="help">Sólo gira cuando ahorra una plancha o cuando rectas no caben. Apágalo si
+          <p class="help">Sólo gira cuando ahorra una lámina o cuando rectas no caben. Apágalo si
             la veta tiene que ir siempre en el mismo sentido.</p>
         </fieldset>
 
@@ -466,7 +468,7 @@
       <details id="pieceList" class="piece-list">
         <summary>Lista de piezas</summary>
         <table>
-          <thead><tr><th scope="col">Pieza</th><th scope="col">Medidas (mm)</th><th scope="col">Plancha</th></tr></thead>
+          <thead><tr><th scope="col">Pieza</th><th scope="col">Medidas (mm)</th><th scope="col">Lámina</th></tr></thead>
           <tbody id="pieceRows"></tbody>
         </table>
       </details>

@@ -1,7 +1,7 @@
-// Acomodo de las piezas en una o varias planchas. Matemática pura, sin DOM.
+// Acomodo de las piezas en una o varias láminas. Matemática pura, sin DOM.
 //
 // Cada pieza se trata como su rectángulo envolvente y se coloca con MaxRects:
-// se lleva la lista de los rectángulos libres más grandes de cada plancha y la
+// se lleva la lista de los rectángulos libres más grandes de cada lámina y la
 // pieza va al que mejor le calza. Ningún orden de colocación gana siempre, así
 // que se prueban varios y se queda el que gasta menos.
 //
@@ -26,7 +26,7 @@ const ORDERS = [
 
 // Cada puntaje es [principal, desempate]; gana el menor.
 const HEURISTICS = [
-  // Lo más arriba posible: deja libre el resto de la plancha.
+  // Lo más arriba posible: deja libre el resto de la lámina.
   (free, w, h) => [free.y + h, free.x],
   // El hueco que menos sobra por su lado corto.
   (free, w, h) => [Math.min(free.w - w, free.h - h), Math.max(free.w - w, free.h - h)],
@@ -79,7 +79,7 @@ function findSpot(free, rect, allowRotate, score) {
   return best;
 }
 
-// Llena planchas de binW × binH. Devuelve null si alguna pieza no cabe.
+// Llena láminas de binW × binH. Devuelve null si alguna pieza no cabe.
 function pack(rects, binW, binH, allowRotate, score) {
   const bins = [];
   for (const rect of rects) {
@@ -141,7 +141,7 @@ function placeItem(panel, bbox, spot, margin) {
 }
 
 // Un acomodo, girando o no.
-// opts.bed = { width, height } en mm, o null para una sola plancha a la medida.
+// opts.bed = { width, height } en mm, o null para una sola lámina a la medida.
 function nestOnce(panels, {
   bed = null, gap = DEFAULT_GAP, margin = DEFAULT_MARGIN, allowRotate = true,
 } = {}) {
@@ -150,15 +150,15 @@ function nestOnce(panels, {
     return { sheets: [], errors: ['La separación entre piezas no puede ser negativa.'] };
   }
   if (!(Number.isFinite(margin) && margin >= 0)) {
-    return { sheets: [], errors: ['El margen de la plancha no puede ser negativo.'] };
+    return { sheets: [], errors: ['El margen de la lámina no puede ser negativo.'] };
   }
   if (bed && !(Number.isFinite(bed.width) && bed.width > 0
     && Number.isFinite(bed.height) && bed.height > 0)) {
-    return { sheets: [], errors: ['Las medidas de la plancha deben ser mayores que 0.'] };
+    return { sheets: [], errors: ['Las medidas de la lámina deben ser mayores que 0.'] };
   }
 
   const boxes = panels.map(pieceBounds);
-  // La separación se suma a cada pieza, y una vez a la plancha: la última
+  // La separación se suma a cada pieza, y una vez a la lámina: la última
   // pieza de la fila no necesita aire a su derecha.
   const rects = boxes.map((b, index) => ({ index, w: b.width + gap, h: b.height + gap }));
 
@@ -182,13 +182,13 @@ function nestOnce(panels, {
       return {
         sheets: [],
         errors: [
-          `No caben en la plancha de ${round(bed.width, 1)} × ${round(bed.height, 1)} mm `
+          `No caben en la lámina de ${round(bed.width, 1)} × ${round(bed.height, 1)} mm `
           + `con ${round(margin, 1)} mm de margen: ${names}.`
           + (turnedWouldFit ? ' Giradas sí caben: permite girar las piezas.' : ''),
         ],
       };
     }
-    // Menos planchas primero; a igual número, la última lo más vacía posible,
+    // Menos láminas primero; a igual número, la última lo más vacía posible,
     // que es el retazo que se puede volver a usar.
     bins = bestPacking(rects, [usableW + gap], usableH + gap, allowRotate, (all) => {
       const last = all[all.length - 1];
@@ -224,7 +224,7 @@ function nestOnce(panels, {
 const sheetArea = (sheets) => sheets.reduce((sum, s) => sum + s.width * s.height, 0);
 
 // Girar cambia el sentido de la veta, así que con `allowRotate` se gira sólo si
-// vale la pena: porque recta no cabe, porque ahorra una plancha o, sin medida
+// vale la pena: porque recta no cabe, porque ahorra una lámina o, sin medida
 // de cama, porque la hoja sale al menos un 10 % más chica.
 export function nestPanels(panels, options = {}) {
   const straight = nestOnce(panels, { ...options, allowRotate: false });
